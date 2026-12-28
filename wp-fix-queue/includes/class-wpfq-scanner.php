@@ -31,6 +31,7 @@ class WPFQ_Scanner
             'external'    => array(),   // url => array(post_id, anchor)
             'suggest_idx' => 0,
             'started'     => time(),
+            'started_mysql' => current_time('mysql'),
             'post_types'  => $settings['post_types'],
         );
         update_option('wpfq_scan_state', $state, false);
@@ -278,9 +279,7 @@ class WPFQ_Scanner
         if (empty($state['started'])) {
             return;
         }
-        $since = gmdate('Y-m-d H:i:s', $state['started'] - (get_option('gmt_offset') * HOUR_IN_SECONDS));
-        // current_time('mysql') is site-local; started is unix. Convert:
-        $since = date('Y-m-d H:i:s', $state['started'] + (get_option('gmt_offset') * HOUR_IN_SECONDS));
+        $since = !empty($state['started_mysql']) ? $state['started_mysql'] : current_time('mysql');
         $wpdb->query($wpdb->prepare(
             "UPDATE " . WPFQ_DB::items_table() . " SET status='resolved', updated_at=%s WHERE status='open' AND updated_at < %s",
             current_time('mysql'),
