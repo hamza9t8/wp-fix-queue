@@ -48,7 +48,7 @@ class WPFQ_Environment
         if (version_compare($r['php'], '8.3', '<')) {
             $w[] = sprintf('PHP %s is below the recommended 8.3+ (security support). The plugin works, the host should upgrade.', $r['php']);
         }
-        if ($r['db_flavor'] === 'MySQL' && version_compare($r['db_version'], '8.0', '<')) {
+        if ($r['db_flavor'] === 'MySQL' && version_compare($r['db_version'], '8.4', '<')) {
             $w[] = sprintf('MySQL %s is end-of-life. Recommend 8.4 LTS.', $r['db_version']);
         }
         if ($r['db_flavor'] === 'MariaDB' && version_compare($r['db_version'], '10.11', '<')) {
