@@ -39,3 +39,6 @@
 
 ## 0.3.2
 - Self-update proof release (no functional change)
+
+## 0.3.3
+- Version check cache 15min and never trusts a cached version <= installed (stale-cache downgrade/no-update bug)
