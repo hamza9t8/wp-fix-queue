@@ -143,6 +143,12 @@ class WPFQ_Connector
             case 'update_core':
                 $result = WPFQ_Manager::update_core();
                 break;
+            case 'check_updates':
+                $remote = WPFQ_Updater::remote_version(true);
+                delete_site_transient('update_plugins');
+                wp_update_plugins();
+                $result = array('message' => 'Update check done. Latest on GitHub: ' . ($remote ?: 'unknown') . ', installed: ' . WPFQ_VERSION . '.');
+                break;
             case 'maintenance_on':
                 $result = array('message' => WPFQ_Manager::maintenance_on() ? 'Maintenance mode ON.' : 'Could not enable maintenance mode (filesystem).');
                 break;
