@@ -41,7 +41,8 @@ class WPFQ_Fixes
                     return new WP_Error('wpfq_url', 'Provide the replacement URL.');
                 }
                 return self::edit_content($item, 'replace_url', function ($content) use ($item, $new) {
-                    foreach (array_unique(array($item->target_url, esc_attr($item->target_url))) as $variant) {
+                    foreach (array_unique(array($item->target_url, esc_attr($item->target_url), (string) wp_parse_url($item->target_url, PHP_URL_PATH))) as $variant) {
+                        if ($variant === '') { continue; }
                         $content = str_replace(
                             array('href="' . $variant . '"', "href='" . $variant . "'"),
                             array('href="' . esc_attr($new) . '"', "href='" . esc_attr($new) . "'"),
@@ -81,10 +82,13 @@ class WPFQ_Fixes
         if (!$post) {
             return new WP_Error('wpfq_post', 'Source post no longer exists.');
         }
-        if (get_post_meta($post->ID, '_elementor_edit_mode', true) === 'builder') {
+        if (get_post_meta($post->ID, '_elementor_edit_mode', true) === 'builder' || get_post_meta($post->ID, '_elementor_data', true)) {
             return new WP_Error('wpfq_builder', 'This page is built with Elementor; content lives in builder data, so this fix would not show. Edit it in Elementor for now (builder-aware fixes are on the roadmap). Item left open.');
         }
         $before = $post->post_content;
+        if (preg_match('/<(iframe|script|style|form)\b/i', $before) && !current_user_can('unfiltered_html')) {
+            return new WP_Error('wpfq_kses', 'This post contains embed/script/form markup and the current context lacks unfiltered_html; saving could strip it. Apply this fix as a super admin in wp-admin instead.');
+        }
         $after = call_user_func($transform, $before);
         if ($after === $before) {
             return new WP_Error('wpfq_noop', 'Nothing changed — the link or phrase was not found in the current content. Rescan to refresh the queue.');
@@ -144,7 +148,8 @@ class WPFQ_Fixes
 
     public static function remove_link($content, $url)
     {
-        foreach (array_unique(array($url, esc_attr($url), htmlentities($url, ENT_QUOTES, 'UTF-8'))) as $variant) {
+        foreach (array_unique(array($url, esc_attr($url), htmlentities($url, ENT_QUOTES, 'UTF-8'), (string) wp_parse_url($url, PHP_URL_PATH))) as $variant) {
+            if ($variant === '') { continue; }
             $pattern = '/<a\s[^>]*href\s*=\s*["\']' . preg_quote($variant, '/') . '["\'][^>]*>(.*?)<\/a>/is';
             $content = preg_replace($pattern, '$1', $content);
         }
