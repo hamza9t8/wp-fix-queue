@@ -85,7 +85,7 @@ class WPFQ_Scanner
             'no_found_rows'  => false,
         ));
         $state['total'] = (int) $query->found_posts;
-        $home_host = wp_parse_url(home_url(), PHP_URL_HOST);
+        $home_host = preg_replace('/^www\./i', '', (string) wp_parse_url(home_url(), PHP_URL_HOST));
 
         foreach ($query->posts as $post) {
             $state['scanned']++;
@@ -98,8 +98,8 @@ class WPFQ_Scanner
                 if ($url === '' || $url[0] === '#' || preg_match('/^(mailto|tel|javascript|data|ftp):/i', $url)) {
                     continue;
                 }
-                $absolute = self::absolutize($url);
-                $host = wp_parse_url($absolute, PHP_URL_HOST);
+                $absolute = self::absolutize($url, get_permalink($post));
+                $host = preg_replace('/^www\./i', '', (string) wp_parse_url($absolute, PHP_URL_HOST));
                 if ($host === $home_host) {
                     $target_id = url_to_postid($absolute);
                     if ($target_id) {
@@ -170,7 +170,20 @@ class WPFQ_Scanner
         }
         $code = (int) wp_remote_retrieve_response_code($resp);
         if ($code === 404 || $code === 410) {
-            return array('class' => 'broken', 'code' => $code, 'note' => 'Target returns ' . $code . '.');
+            // Confirm with GET: many CDNs/retailers answer HEAD differently.
+            $args['limit_response_size'] = 1024;
+            $get = wp_safe_remote_get($url, $args);
+            if (!is_wp_error($get)) {
+                $gcode = (int) wp_remote_retrieve_response_code($get);
+                if ($gcode >= 200 && $gcode < 400) {
+                    return array('class' => $gcode >= 300 ? 'redirect' : 'ok', 'code' => $gcode, 'location' => wp_remote_retrieve_header($get, 'location'), 'note' => 'HEAD said ' . $code . ' but GET returns ' . $gcode . '.');
+                }
+                $code = $gcode ?: $code;
+            }
+            if ($code === 404 || $code === 410) {
+                return array('class' => 'broken', 'code' => $code, 'note' => 'Target returns ' . $code . ' (HEAD+GET confirmed).');
+            }
+            return array('class' => 'unverified', 'code' => $code, 'note' => 'Unusual status ' . $code . '; verify manually.');
         }
         if ($code >= 300 && $code < 400) {
             return array('class' => 'redirect', 'code' => $code, 'location' => wp_remote_retrieve_header($resp, 'location'), 'note' => 'Target redirects; update the link to the final URL.');
@@ -178,7 +191,10 @@ class WPFQ_Scanner
         if ($code === 403 || $code === 429 || $code >= 500 || $code === 0) {
             return array('class' => 'unverified', 'code' => $code, 'note' => 'Blocked or unreachable from this server (bot protection is common). Verify manually before removing.');
         }
-        return array('class' => 'ok', 'code' => $code);
+        if ($code >= 200 && $code < 300) {
+            return array('class' => 'ok', 'code' => $code);
+        }
+        return array('class' => 'unverified', 'code' => $code, 'note' => 'Unusual status ' . $code . '; verify manually.');
     }
 
     private static function orphan_pass($state)
@@ -250,8 +266,26 @@ class WPFQ_Scanner
             $state['phase'] = 'done';
             $state['finished'] = time();
             update_option('wpfq_last_scan', array('finished' => time(), 'scanned' => $state['scanned']), false);
+            self::reconcile($state);
         }
         return $state;
+    }
+
+    /** Close open findings not seen in this scan; they were fixed or gone. */
+    private static function reconcile($state)
+    {
+        global $wpdb;
+        if (empty($state['started'])) {
+            return;
+        }
+        $since = gmdate('Y-m-d H:i:s', $state['started'] - (get_option('gmt_offset') * HOUR_IN_SECONDS));
+        // current_time('mysql') is site-local; started is unix. Convert:
+        $since = date('Y-m-d H:i:s', $state['started'] + (get_option('gmt_offset') * HOUR_IN_SECONDS));
+        $wpdb->query($wpdb->prepare(
+            "UPDATE " . WPFQ_DB::items_table() . " SET status='resolved', updated_at=%s WHERE status='open' AND updated_at < %s",
+            current_time('mysql'),
+            $since
+        ));
     }
 
     public static function extract_links($content)
@@ -268,13 +302,24 @@ class WPFQ_Scanner
         return $links;
     }
 
-    private static function absolutize($url)
+    private static function absolutize($url, $base = '')
     {
         if (preg_match('#^https?://#i', $url)) {
             return $url;
         }
         if (strpos($url, '//') === 0) {
             return (is_ssl() ? 'https:' : 'http:') . $url;
+        }
+        if ($url !== '' && $url[0] !== '/' && $base) {
+            // Relative to the source post URL, not home root.
+            $base_path = preg_replace('#[^/]*$#', '', (string) wp_parse_url($base, PHP_URL_PATH));
+            $path = $base_path . $url;
+            $parts = array();
+            foreach (explode('/', $path) as $seg) {
+                if ($seg === '..') { array_pop($parts); }
+                elseif ($seg !== '.' && $seg !== '') { $parts[] = $seg; }
+            }
+            return home_url('/' . implode('/', $parts) . (substr($url, -1) === '/' ? '/' : ''));
         }
         return home_url('/' . ltrim($url, '/'));
     }
