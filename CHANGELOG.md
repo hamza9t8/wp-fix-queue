@@ -28,3 +28,8 @@
 ## 0.2.1
 - Self-update from GitHub: standard WP update prompt, one click, no zip uploads
 - Automatic pre-update backup (uploads/wpfq-backups, keep 3) + one-click rollback in settings; data untouched
+
+## 0.3.0
+- Site manager: portal sees installed version + available plugin/theme/core updates
+- Update plugins/themes/core from portal; every upgrade runs inside maintenance mode, always lifted after (even on failure)
+- Maintenance mode on/off command
