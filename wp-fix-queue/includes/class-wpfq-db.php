@@ -95,8 +95,8 @@ class WPFQ_DB
             target_url text NULL,
             anchor_text varchar(255) NOT NULL DEFAULT '',
             detail longtext NULL,
-            created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
-            updated_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+            created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY  (id),
             UNIQUE KEY fingerprint (fingerprint),
             KEY status_type (status, type),
@@ -112,7 +112,7 @@ class WPFQ_DB
             after_hash char(64) NOT NULL DEFAULT '',
             rollback_payload longtext NULL,
             user_id bigint(20) unsigned NOT NULL DEFAULT 0,
-            created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+            created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY  (id),
             KEY item_id (item_id)
         ) $charset;");
@@ -123,7 +123,7 @@ class WPFQ_DB
             target_url text NULL,
             status_code int(11) NOT NULL DEFAULT 301,
             hits bigint(20) unsigned NOT NULL DEFAULT 0,
-            created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+            created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY  (id),
             UNIQUE KEY source_path (source_path)
         ) $charset;");
