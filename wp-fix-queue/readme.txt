@@ -4,7 +4,7 @@ Tags: broken links, internal links, orphan pages, seo, maintenance
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.5
+Stable tag: 0.3.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -70,7 +70,7 @@ Upload the plugin, activate, then Fix Queue → Scan site now.
 ## 0.3.3
 - Version check cache 15min and never trusts a cached version <= installed (stale-cache downgrade/no-update bug)
 
-## 0.3.5 — Antigravity P0 hotfixes
+## 0.3.6 — Antigravity P0 hotfixes
 - Maintenance: Throwable catch + shutdown cleanup (no permanent brick)
 - Reconcile timezone via started_mysql; version cache 1h always honored
 - Backup filenames randomized, rollback realpath guard
