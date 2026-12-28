@@ -3,7 +3,7 @@
  * Plugin Name: WP Fix Queue
  * Plugin URI: https://github.com/wp-fix-queue/wp-fix-queue
  * Description: One prioritized queue for broken links, orphan pages and internal-link fixes. Human-approved, rollback-safe, flat and light. Portal-ready connector included.
- * Version: 0.1.0
+ * Version: 0.1.1
  * Author: Hamza Ali
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('WPFQ_VERSION', '0.1.0');
+define('WPFQ_VERSION', '0.1.1');
 define('WPFQ_FILE', __FILE__);
 define('WPFQ_DIR', plugin_dir_path(__FILE__));
 define('WPFQ_URL', plugin_dir_url(__FILE__));
