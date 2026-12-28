@@ -95,7 +95,7 @@ class WPFQ_Scanner
             );
             foreach (self::extract_links($post->post_content) as $link) {
                 $url = $link['url'];
-                if ($url === '' || $url[0] === '#' || stripos($url, 'mailto:') === 0 || stripos($url, 'tel:') === 0) {
+                if ($url === '' || $url[0] === '#' || preg_match('/^(mailto|tel|javascript|data|ftp):/i', $url)) {
                     continue;
                 }
                 $absolute = self::absolutize($url);
@@ -155,11 +155,15 @@ class WPFQ_Scanner
 
     public static function check_url($url)
     {
+        $scheme = strtolower((string) wp_parse_url($url, PHP_URL_SCHEME));
+        if ($scheme !== 'http' && $scheme !== 'https') {
+            return array('class' => 'unverified', 'code' => 0, 'note' => 'Non-HTTP scheme skipped.');
+        }
         $args = array('timeout' => 8, 'redirection' => 0, 'user-agent' => 'WP Fix Queue link check; ' . home_url());
-        $resp = wp_remote_head($url, $args);
+        $resp = wp_safe_remote_head($url, $args);
         if (is_wp_error($resp) || wp_remote_retrieve_response_code($resp) === 405) {
             $args['limit_response_size'] = 1024;
-            $resp = wp_remote_get($url, $args);
+            $resp = wp_safe_remote_get($url, $args);
         }
         if (is_wp_error($resp)) {
             return array('class' => 'unverified', 'code' => 0, 'note' => $resp->get_error_message());
@@ -257,7 +261,7 @@ class WPFQ_Scanner
             foreach ($m as $match) {
                 $links[] = array(
                     'url'    => html_entity_decode(trim($match[1]), ENT_QUOTES, 'UTF-8'),
-                    'anchor' => mb_substr(trim(wp_strip_all_tags($match[2])), 0, 200),
+                    'anchor' => function_exists('mb_substr') ? mb_substr(trim(wp_strip_all_tags($match[2])), 0, 200) : substr(trim(wp_strip_all_tags($match[2])), 0, 200),
                 );
             }
         }
