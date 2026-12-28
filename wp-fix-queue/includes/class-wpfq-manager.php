@@ -95,9 +95,10 @@ class WPFQ_Manager
     private static function in_maintenance($fn)
     {
         self::maintenance_on();
+        register_shutdown_function(array(__CLASS__, 'maintenance_off'));
         try {
             $result = $fn();
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $result = new WP_Error('wpfq_update_exception', $e->getMessage());
         }
         self::maintenance_off();
