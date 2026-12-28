@@ -30,9 +30,24 @@ class WPFQ_Environment
             'object_cache'   => wp_using_ext_object_cache(),
             'https'          => is_ssl(),
             'plugin_version' => WPFQ_VERSION,
+            'builder'        => self::builder(),
+            'theme'          => wp_get_theme()->get('Name'),
         );
         $report['warnings'] = self::warnings($report);
         return $report;
+    }
+
+    public static function builder()
+    {
+        if (defined('ELEMENTOR_VERSION')) return 'Elementor ' . ELEMENTOR_VERSION;
+        if (defined('ET_BUILDER_VERSION') || function_exists('et_setup_theme')) return 'Divi';
+        $theme = wp_get_theme();
+        $slug = strtolower($theme->get_template());
+        if (strpos($slug, 'flatsome') !== false) return 'Flatsome';
+        if (strpos($slug, 'kadence') !== false) return 'Kadence';
+        if (defined('FL_BUILDER_VERSION')) return 'Beaver Builder';
+        if (defined('BRICKS_VERSION')) return 'Bricks';
+        return wp_is_block_theme() ? 'Block theme (Gutenberg)' : 'Classic/Gutenberg';
     }
 
     private static function is_mariadb()
