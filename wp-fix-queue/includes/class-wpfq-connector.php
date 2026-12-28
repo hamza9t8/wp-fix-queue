@@ -71,12 +71,16 @@ class WPFQ_Connector
 
     public static function status()
     {
+        $last = get_option('wpfq_last_scan');
         return array(
+            'schema_version' => 2,
+            'capabilities'   => array('status', 'queue', 'command', 'scan'),
             'site_url'    => home_url(),
             'site_name'   => get_bloginfo('name'),
             'environment' => WPFQ_Environment::report(),
             'counts'      => WPFQ_DB::counts(),
-            'last_scan'   => get_option('wpfq_last_scan'),
+            'last_scan'   => is_array($last) && !empty($last['finished']) ? (int) $last['finished'] : null,
+            'last_scan_posts' => is_array($last) && isset($last['scanned']) ? (int) $last['scanned'] : null,
         );
     }
 
@@ -86,7 +90,7 @@ class WPFQ_Connector
         $status = sanitize_key($request->get_param('status') ?: 'open');
         $limit = min(200, max(1, (int) ($request->get_param('limit') ?: 100)));
         $rows = $wpdb->get_results($wpdb->prepare(
-            'SELECT id, type, status, priority, post_id, source_url, target_url, anchor_text, created_at, updated_at
+            'SELECT id, type, status, priority, post_id, source_url, target_url, anchor_text, detail, created_at, updated_at
              FROM ' . WPFQ_DB::items_table() . ' WHERE status = %s ORDER BY priority DESC, id ASC LIMIT %d',
             $status,
             $limit
