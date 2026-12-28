@@ -34,8 +34,12 @@ class WPFQ_Updater
         return plugin_basename(WPFQ_FILE);
     }
 
-    public static function remote_version()
+    public static function remote_version($force = false)
     {
+        if ($force) {
+            delete_transient('wpfq_remote_version');
+            delete_transient('wpfq_changelog');
+        }
         $cached = get_transient('wpfq_remote_version');
         if ($cached) {
             return $cached;
@@ -47,7 +51,7 @@ class WPFQ_Updater
         if (!preg_match('/^\s*\*\s*Version:\s*([0-9.]+)/m', wp_remote_retrieve_body($res), $m)) {
             return null;
         }
-        set_transient('wpfq_remote_version', $m[1], HOUR_IN_SECONDS);
+        set_transient('wpfq_remote_version', $m[1], 15 * MINUTE_IN_SECONDS);
         return $m[1];
     }
 
