@@ -101,7 +101,10 @@ class WPFQ_Updater
     /** Repo zipball contains wp-fix-queue/ inside a wrapper folder; unwrap it. */
     public static function fix_source($source, $remote_source, $upgrader, $hook_extra)
     {
-        if (empty($hook_extra['plugin']) || $hook_extra['plugin'] !== self::basename()) {
+        $is_ours = (!empty($hook_extra['plugin']) && $hook_extra['plugin'] === self::basename())
+            || (!empty($hook_extra['plugins']) && in_array(self::basename(), (array) $hook_extra['plugins'], true))
+            || basename(rtrim($source, '/')) === 'wp-fix-queue-main';
+        if (!$is_ours) {
             return $source;
         }
         global $wp_filesystem;
@@ -128,7 +131,9 @@ class WPFQ_Updater
     /** Zip the current plugin folder before WordPress replaces it. */
     public static function backup_before($response, $hook_extra)
     {
-        if (empty($hook_extra['plugin']) || $hook_extra['plugin'] !== self::basename()) {
+        $is_ours = (!empty($hook_extra['plugin']) && $hook_extra['plugin'] === self::basename())
+            || (!empty($hook_extra['plugins']) && in_array(self::basename(), (array) $hook_extra['plugins'], true));
+        if (!$is_ours) {
             return $response;
         }
         self::make_backup();
