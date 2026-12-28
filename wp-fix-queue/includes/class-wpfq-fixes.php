@@ -41,11 +41,14 @@ class WPFQ_Fixes
                     return new WP_Error('wpfq_url', 'Provide the replacement URL.');
                 }
                 return self::edit_content($item, 'replace_url', function ($content) use ($item, $new) {
-                    return str_replace(
-                        array('href="' . $item->target_url . '"', "href='" . $item->target_url . "'"),
-                        array('href="' . $new . '"', "href='" . $new . "'"),
-                        $content
-                    );
+                    foreach (array_unique(array($item->target_url, esc_attr($item->target_url))) as $variant) {
+                        $content = str_replace(
+                            array('href="' . $variant . '"', "href='" . $variant . "'"),
+                            array('href="' . esc_attr($new) . '"', "href='" . esc_attr($new) . "'"),
+                            $content
+                        );
+                    }
+                    return $content;
                 });
 
             case 'add_link':
@@ -86,12 +89,14 @@ class WPFQ_Fixes
         if ($after === $before) {
             return new WP_Error('wpfq_noop', 'Nothing changed — the link or phrase was not found in the current content. Rescan to refresh the queue.');
         }
-        $result = wp_update_post(array('ID' => $post->ID, 'post_content' => $after), true);
+        $result = wp_update_post(array('ID' => $post->ID, 'post_content' => wp_slash($after)), true);
         if (is_wp_error($result)) {
             return $result;
         }
         WPFQ_DB::set_status($item->id, 'applied');
-        WPFQ_DB::log($item->id, $action, $post->ID, $before, $after, array('before_content' => $before));
+        clean_post_cache($post->ID);
+        $persisted = get_post_field('post_content', $post->ID, 'raw');
+        WPFQ_DB::log($item->id, $action, $post->ID, $before, $persisted, array('before_content' => $before));
         self::purge_caches($post->ID);
         return array('message' => 'Fix applied to "' . get_the_title($post) . '". Rollback is available in the queue.');
     }
@@ -127,7 +132,7 @@ class WPFQ_Fixes
         if (hash('sha256', $post->post_content) !== $log->after_hash) {
             return new WP_Error('wpfq_conflict', 'This post was edited after the fix was applied. Rolling back would erase those edits, so it was refused. Restore manually from post revisions if needed.');
         }
-        $result = wp_update_post(array('ID' => $post->ID, 'post_content' => $payload['before_content']), true);
+        $result = wp_update_post(array('ID' => $post->ID, 'post_content' => wp_slash($payload['before_content'])), true);
         if (is_wp_error($result)) {
             return $result;
         }
@@ -139,24 +144,30 @@ class WPFQ_Fixes
 
     public static function remove_link($content, $url)
     {
-        $pattern = '/<a\s[^>]*href\s*=\s*["\']' . preg_quote($url, '/') . '["\'][^>]*>(.*?)<\/a>/is';
-        return preg_replace($pattern, '$1', $content);
+        foreach (array_unique(array($url, esc_attr($url), htmlentities($url, ENT_QUOTES, 'UTF-8'))) as $variant) {
+            $pattern = '/<a\s[^>]*href\s*=\s*["\']' . preg_quote($variant, '/') . '["\'][^>]*>(.*?)<\/a>/is';
+            $content = preg_replace($pattern, '$1', $content);
+        }
+        return $content;
     }
 
-    /** Wrap first plain-text mention outside existing links/headings. */
+    /** Wrap first plain-text mention outside links/headings/tags/comments/shortcodes. */
     public static function wrap_first_mention($content, $phrase, $url)
     {
         if ($phrase === '') {
             return $content;
         }
-        // Split out existing anchors and headings so we never nest links.
-        $parts = preg_split('/(<a\s.*?<\/a>|<h[1-6][^>]*>.*?<\/h[1-6]>)/is', $content, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $protected = '/(<!--.*?-->|<(?:a|h[1-6]|script|style|code|pre|button|textarea|select|option|svg)\b[^>]*>.*?<\/(?:a|h[1-6]|script|style|code|pre|button|textarea|select|option|svg)>|<[^>]+>|\[[^\]]+\])/is';
+        $parts = preg_split($protected, $content, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if (!is_array($parts)) {
+            return $content;
+        }
         foreach ($parts as $i => $part) {
-            if (preg_match('/^<(a|h[1-6])\b/i', $part)) {
+            if ($part === '' || $part[0] === '<' || $part[0] === '[') {
                 continue;
             }
             $done = preg_replace_callback(
-                '/(?<!\w)(' . preg_quote($phrase, '/') . ')(?!\w)/i',
+                '/(?<!\w)(' . preg_quote($phrase, '/') . ')(?!\w)/iu',
                 function ($m) use ($url) {
                     return '<a href="' . esc_url($url) . '">' . $m[1] . '</a>';
                 },
