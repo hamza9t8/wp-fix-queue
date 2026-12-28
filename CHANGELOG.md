@@ -24,3 +24,7 @@
 - www/apex host normalization; relative URLs resolved against source post
 - Fixes match relative-path variants; Elementor detected via _elementor_data; KSES guard for embed/script content
 - Environment reports builder + theme
+
+## 0.2.1
+- Self-update from GitHub: standard WP update prompt, one click, no zip uploads
+- Automatic pre-update backup (uploads/wpfq-backups, keep 3) + one-click rollback in settings; data untouched
