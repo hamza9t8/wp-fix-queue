@@ -31,6 +31,11 @@ class WPFQ_Connector
             'callback'            => array(__CLASS__, 'queue'),
             'permission_callback' => array(__CLASS__, 'authorize'),
         ));
+        register_rest_route('wpfq/v1', '/command', array(
+            'methods'             => 'POST',
+            'callback'            => array(__CLASS__, 'command'),
+            'permission_callback' => array(__CLASS__, 'authorize'),
+        ));
     }
 
     /** Generate a new site key. Returns plaintext once; stores only the hash. */
@@ -78,5 +83,44 @@ class WPFQ_Connector
             $limit
         ));
         return array('items' => $rows);
+    }
+
+    /**
+     * Portal command execution. Same WPFQ_Fixes path as wp-admin, so
+     * approval, snapshot and rollback rules are identical. Allowed commands
+     * are an allowlist; anything else is refused.
+     * Body: {command: apply|rollback|scan_start, item_id, fix_action, new_url}
+     */
+    public static function command($request)
+    {
+        $command = sanitize_key($request->get_param('command'));
+        $item_id = (int) $request->get_param('item_id');
+        switch ($command) {
+            case 'apply':
+                $result = WPFQ_Fixes::apply($item_id, sanitize_key($request->get_param('fix_action')), array(
+                    'new_url' => esc_url_raw((string) $request->get_param('new_url')),
+                ));
+                break;
+            case 'rollback':
+                $result = WPFQ_Fixes::rollback($item_id);
+                break;
+            case 'scan_start':
+                WPFQ_Scanner::start();
+                // Run a few batches inline; portal can poll status for progress.
+                for ($i = 0; $i < 5; $i++) {
+                    $progress = WPFQ_Scanner::run_batch();
+                    if ($progress['done']) {
+                        break;
+                    }
+                }
+                $result = array('message' => 'Scan started.', 'progress' => $progress);
+                break;
+            default:
+                return new WP_Error('wpfq_command', 'Unknown command.', array('status' => 400));
+        }
+        if (is_wp_error($result)) {
+            return new WP_Error($result->get_error_code(), $result->get_error_message(), array('status' => 422));
+        }
+        return array_merge(array('ok' => true, 'counts' => WPFQ_DB::counts()), $result);
     }
 }
