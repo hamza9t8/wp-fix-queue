@@ -42,3 +42,9 @@
 
 ## 0.3.3
 - Version check cache 15min and never trusts a cached version <= installed (stale-cache downgrade/no-update bug)
+
+## 0.3.4 — Antigravity P0 hotfixes
+- Maintenance: Throwable catch + shutdown cleanup (no permanent brick)
+- Reconcile timezone via started_mysql; version cache 1h always honored
+- Backup filenames randomized, rollback realpath guard
+- Portal commands act as site admin (KSES parity); scan_start 2 batches; '/' replace variant skipped; readme stable tag synced
