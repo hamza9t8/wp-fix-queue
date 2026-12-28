@@ -15,3 +15,8 @@
 .wpfq-env th{width:220px}
 #wpfq-scan-status{margin:0 10px;color:#50575e}
 @media(max-width:782px){.wpfq-card{min-width:calc(50% - 18px)}.wpfq-url{min-width:160px}}
+
+.wpfq-connect{background:#fff;border:1px solid #2271b1;border-left:4px solid #2271b1;border-radius:8px;padding:14px 18px;margin:14px 0;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.wpfq-connect span{display:block;color:#50575e;margin-top:2px}
+.wpfq-code-row{display:flex;gap:8px;align-items:center;width:100%;flex-wrap:wrap}
+.wpfq-code-row input{flex:1;min-width:280px;font-family:monospace}
