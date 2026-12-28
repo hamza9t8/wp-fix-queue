@@ -36,3 +36,6 @@
 
 ## 0.3.1
 - Fix self-update package unwrap for bulk Updates screen (hook_extra plugins array)
+
+## 0.3.2
+- Self-update proof release (no functional change)
