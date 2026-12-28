@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.7
+- Settings notices actually render (check-updates and rollback messages)
+
 ## 0.3.6
 - Update notice faster: 15-minute version cache, "Check for updates now" button in settings, portal check_updates command forces fresh GitHub check
 
