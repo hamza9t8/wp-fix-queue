@@ -42,7 +42,7 @@ class WPFQ_Fixes
                 }
                 return self::edit_content($item, 'replace_url', function ($content) use ($item, $new) {
                     foreach (array_unique(array($item->target_url, esc_attr($item->target_url), (string) wp_parse_url($item->target_url, PHP_URL_PATH))) as $variant) {
-                        if ($variant === '') { continue; }
+                        if ($variant === '' || $variant === '/') { continue; }
                         $content = str_replace(
                             array('href="' . $variant . '"', "href='" . $variant . "'"),
                             array('href="' . esc_attr($new) . '"', "href='" . esc_attr($new) . "'"),
@@ -149,7 +149,7 @@ class WPFQ_Fixes
     public static function remove_link($content, $url)
     {
         foreach (array_unique(array($url, esc_attr($url), htmlentities($url, ENT_QUOTES, 'UTF-8'), (string) wp_parse_url($url, PHP_URL_PATH))) as $variant) {
-            if ($variant === '') { continue; }
+            if ($variant === '' || $variant === '/') { continue; }
             $pattern = '/<a\s[^>]*href\s*=\s*["\']' . preg_quote($variant, '/') . '["\'][^>]*>(.*?)<\/a>/is';
             $content = preg_replace($pattern, '$1', $content);
         }
