@@ -18,6 +18,7 @@ class WPFQ_Admin
         add_action('admin_post_wpfq_settings', array(__CLASS__, 'handle_settings'));
         add_action('admin_post_wpfq_rotate_key', array(__CLASS__, 'handle_rotate_key'));
         add_action('admin_post_wpfq_connect_portal', array(__CLASS__, 'handle_connect_portal'));
+        add_action('admin_post_wpfq_check_updates', array(__CLASS__, 'handle_check_updates'));
         add_action('admin_post_wpfq_export_csv', array(__CLASS__, 'handle_export'));
     }
 
@@ -142,6 +143,17 @@ class WPFQ_Admin
         )));
         set_transient('wpfq_connect_code_' . get_current_user_id(), $code, 600);
         wp_safe_redirect(add_query_arg(array('page' => 'wp-fix-queue'), admin_url('admin.php')));
+        exit;
+    }
+
+    public static function handle_check_updates()
+    {
+        if (!current_user_can(self::CAP) || !check_admin_referer('wpfq_check_updates')) {
+            wp_die('Not allowed.');
+        }
+        $remote = WPFQ_Updater::remote_version(true);
+        delete_site_transient('update_plugins');
+        wp_safe_redirect(add_query_arg(array('page' => 'wpfq-settings', 'wpfq_msg' => rawurlencode('Checked GitHub just now. Latest: ' . ($remote ?: 'unknown') . ', installed: ' . WPFQ_VERSION . '.')), admin_url('admin.php')));
         exit;
     }
 
@@ -385,6 +397,12 @@ class WPFQ_Admin
 
         <h2>Plugin updates</h2>
         <p>Installed version <strong><?php echo esc_html(WPFQ_VERSION); ?></strong>. Updates are checked against the public GitHub repo and appear in Dashboard &rarr; Updates like any other plugin — one click, no zip uploads. Before every update the current version is backed up automatically.</p>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin:8px 0">
+            <?php wp_nonce_field('wpfq_check_updates'); ?>
+            <input type="hidden" name="action" value="wpfq_check_updates">
+            <?php submit_button('Check for updates now', 'secondary', '', false); ?>
+            <span class="description">Bypasses the 15-minute cache and asks GitHub immediately.</span>
+        </form>
         <?php $wpfq_backups = WPFQ_Updater::backups(); ?>
         <?php if ($wpfq_backups) : ?>
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
