@@ -98,7 +98,7 @@ class WPFQ_Admin
         if (!current_user_can(self::CAP) || !check_admin_referer('wpfq_settings')) {
             wp_die('Not allowed.');
         }
-        $types = isset($_POST['post_types']) ? array_map('sanitize_key', (array) wp_unslash($_POST['post_types'])) : array('post', 'page');
+        $types = isset($_POST['post_types']) ? array_values(array_intersect(array_map('sanitize_key', (array) wp_unslash($_POST['post_types'])), array_keys(get_post_types(array('public' => true))))) : array('post', 'page');
         $settings = array(
             'post_types'          => $types ? $types : array('post', 'page'),
             'check_external'      => !empty($_POST['check_external']) ? 1 : 0,
@@ -136,10 +136,16 @@ class WPFQ_Admin
         $out = fopen('php://output', 'w');
         fputcsv($out, array('id', 'type', 'status', 'priority', 'post_id', 'source_url', 'target_url', 'anchor_text', 'created_at', 'updated_at'));
         foreach ($rows as $r) {
-            fputcsv($out, array($r['id'], $r['type'], $r['status'], $r['priority'], $r['post_id'], $r['source_url'], $r['target_url'], $r['anchor_text'], $r['created_at'], $r['updated_at']));
+            fputcsv($out, array_map(array(__CLASS__, 'csv_safe'), array($r['id'], $r['type'], $r['status'], $r['priority'], $r['post_id'], $r['source_url'], $r['target_url'], $r['anchor_text'], $r['created_at'], $r['updated_at'])));
         }
         fclose($out);
         exit;
+    }
+
+    public static function csv_safe($v)
+    {
+        $v = (string) $v;
+        return ($v !== '' && strpos("=+-@\t\r", $v[0]) !== false) ? "'" . $v : $v;
     }
 
     private static function notice()
@@ -190,7 +196,8 @@ class WPFQ_Admin
                 <?php endforeach; ?>
             </div>
             <p>
-                <button class="button button-primary" id="wpfq-scan">Scan site now</button>
+                <?php $scan_state = WPFQ_Scanner::state(); $resumable = $scan_state && $scan_state['phase'] !== 'done'; ?>
+                <button class="button button-primary" id="wpfq-scan" data-resume="<?php echo $resumable ? '1' : '0'; ?>"><?php echo $resumable ? 'Resume scan' : 'Scan site now'; ?></button>
                 <span id="wpfq-scan-status">
                     <?php echo $last ? esc_html('Last scan: ' . date_i18n(get_option('date_format') . ' ' . get_option('time_format'), $last['finished']) . ' · ' . (int) $last['scanned'] . ' posts') : 'Never scanned yet.'; ?>
                 </span>
