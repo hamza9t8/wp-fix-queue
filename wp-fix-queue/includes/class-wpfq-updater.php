@@ -37,7 +37,7 @@ class WPFQ_Updater
     public static function remote_version()
     {
         $cached = get_transient('wpfq_remote_version');
-        if ($cached && version_compare($cached, WPFQ_VERSION, '>')) {
+        if ($cached) {
             return $cached;
         }
         $res = wp_remote_get(self::RAW_HEADER, array('timeout' => 10));
@@ -47,7 +47,7 @@ class WPFQ_Updater
         if (!preg_match('/^\s*\*\s*Version:\s*([0-9.]+)/m', wp_remote_retrieve_body($res), $m)) {
             return null;
         }
-        set_transient('wpfq_remote_version', $m[1], 15 * MINUTE_IN_SECONDS);
+        set_transient('wpfq_remote_version', $m[1], HOUR_IN_SECONDS);
         return $m[1];
     }
 
@@ -154,7 +154,7 @@ class WPFQ_Updater
         if (!file_exists($dir . '/.htaccess')) {
             file_put_contents($dir . '/.htaccess', "Deny from all\n");
         }
-        $file = $dir . '/wp-fix-queue-' . WPFQ_VERSION . '-' . gmdate('Ymd-His') . '.zip';
+        $file = $dir . '/wp-fix-queue-' . WPFQ_VERSION . '-' . gmdate('Ymd-His') . '-' . wp_generate_password(8, false) . '.zip';
         $zip = new ZipArchive();
         if ($zip->open($file, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             return false;
@@ -191,6 +191,9 @@ class WPFQ_Updater
         }
         $name = isset($_POST['backup']) ? sanitize_file_name(wp_unslash($_POST['backup'])) : '';
         $file = self::backup_dir() . '/' . $name;
+        if (realpath($file) && strpos(realpath($file), realpath(self::backup_dir())) !== 0) {
+            $file = '';
+        }
         $ok = false;
         if ($name && file_exists($file)) {
             require_once ABSPATH . 'wp-admin/includes/file.php';
