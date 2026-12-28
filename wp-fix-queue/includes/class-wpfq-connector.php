@@ -74,7 +74,8 @@ class WPFQ_Connector
         $last = get_option('wpfq_last_scan');
         return array(
             'schema_version' => 2,
-            'capabilities'   => array('status', 'queue', 'command', 'scan'),
+            'capabilities'   => array('status', 'queue', 'command', 'scan', 'updates', 'maintenance'),
+            'updates'        => WPFQ_Manager::updates(),
             'site_url'    => home_url(),
             'site_name'   => get_bloginfo('name'),
             'environment' => WPFQ_Environment::report(),
@@ -127,6 +128,21 @@ class WPFQ_Connector
                     }
                 }
                 $result = array('message' => 'Scan started.', 'progress' => $progress);
+                break;
+            case 'update_plugin':
+                $result = WPFQ_Manager::update_plugin(sanitize_text_field((string) $request->get_param('plugin_file')));
+                break;
+            case 'update_theme':
+                $result = WPFQ_Manager::update_theme((string) $request->get_param('theme_slug'));
+                break;
+            case 'update_core':
+                $result = WPFQ_Manager::update_core();
+                break;
+            case 'maintenance_on':
+                $result = array('message' => WPFQ_Manager::maintenance_on() ? 'Maintenance mode ON.' : 'Could not enable maintenance mode (filesystem).');
+                break;
+            case 'maintenance_off':
+                $result = array('message' => WPFQ_Manager::maintenance_off() ? 'Maintenance mode OFF; site live.' : 'Could not lift maintenance mode.');
                 break;
             default:
                 return new WP_Error('wpfq_command', 'Unknown command.', array('status' => 400));
