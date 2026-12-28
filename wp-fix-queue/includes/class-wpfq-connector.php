@@ -52,9 +52,18 @@ class WPFQ_Connector
         if (empty($settings['connector_enabled'])) {
             return new WP_Error('wpfq_connector_off', 'Connector is disabled on this site.', array('status' => 403));
         }
+        if (!is_ssl() && !apply_filters('wpfq_allow_insecure_connector', false)) {
+            return new WP_Error('wpfq_https', 'Connector requires HTTPS.', array('status' => 403));
+        }
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : 'unknown';
+        $rl_key = 'wpfq_rl_' . md5($ip);
+        if ((int) get_transient($rl_key) >= 10) {
+            return new WP_Error('wpfq_rate', 'Too many failed attempts. Try again later.', array('status' => 429));
+        }
         $hash = get_option('wpfq_site_key_hash');
         $provided = $request->get_header('x-wpfq-key');
         if (!$hash || !$provided || !hash_equals($hash, hash('sha256', $provided))) {
+            set_transient($rl_key, (int) get_transient($rl_key) + 1, 15 * MINUTE_IN_SECONDS);
             return new WP_Error('wpfq_bad_key', 'Invalid site key.', array('status' => 401));
         }
         return true;
