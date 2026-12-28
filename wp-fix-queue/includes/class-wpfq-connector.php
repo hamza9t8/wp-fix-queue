@@ -108,6 +108,11 @@ class WPFQ_Connector
     public static function command($request)
     {
         $command = sanitize_key($request->get_param('command'));
+        // Act as site admin so KSES/unfiltered_html behave as in wp-admin.
+        $admins = get_users(array('role' => 'administrator', 'number' => 1, 'fields' => 'ID'));
+        if ($admins) {
+            wp_set_current_user($admins[0]);
+        }
         $item_id = (int) $request->get_param('item_id');
         switch ($command) {
             case 'apply':
@@ -121,7 +126,7 @@ class WPFQ_Connector
             case 'scan_start':
                 WPFQ_Scanner::start();
                 // Run a few batches inline; portal can poll status for progress.
-                for ($i = 0; $i < 5; $i++) {
+                for ($i = 0; $i < 2; $i++) {
                     $progress = WPFQ_Scanner::run_batch();
                     if ($progress['done']) {
                         break;
