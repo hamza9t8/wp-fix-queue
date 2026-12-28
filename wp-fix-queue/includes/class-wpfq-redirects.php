@@ -58,6 +58,10 @@ class WPFQ_Redirects
         global $wpdb;
         $path = isset($_SERVER['REQUEST_URI']) ? wp_parse_url(sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])), PHP_URL_PATH) : '';
         $path = trim((string) $path, '/');
+        $home_path = trim((string) wp_parse_url(home_url(), PHP_URL_PATH), '/');
+        if ($home_path !== '' && strpos($path, $home_path . '/') === 0) {
+            $path = substr($path, strlen($home_path) + 1);
+        }
         if ($path === '') {
             return;
         }
@@ -74,7 +78,16 @@ class WPFQ_Redirects
                 'UPDATE ' . WPFQ_DB::redirects_table() . ' SET hits = hits + 1 WHERE id = %d',
                 $row->id
             ));
+            $target_host = wp_parse_url($row->target_url, PHP_URL_HOST);
+            $allow = function ($hosts) use ($target_host) {
+                if ($target_host) {
+                    $hosts[] = $target_host;
+                }
+                return $hosts;
+            };
+            add_filter('allowed_redirect_hosts', $allow);
             wp_safe_redirect($row->target_url, (int) $row->status_code);
+            remove_filter('allowed_redirect_hosts', $allow);
             exit;
         }
     }
