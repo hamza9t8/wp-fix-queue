@@ -37,7 +37,7 @@ class WPFQ_Updater
     public static function remote_version()
     {
         $cached = get_transient('wpfq_remote_version');
-        if ($cached) {
+        if ($cached && version_compare($cached, WPFQ_VERSION, '>')) {
             return $cached;
         }
         $res = wp_remote_get(self::RAW_HEADER, array('timeout' => 10));
@@ -47,7 +47,7 @@ class WPFQ_Updater
         if (!preg_match('/^\s*\*\s*Version:\s*([0-9.]+)/m', wp_remote_retrieve_body($res), $m)) {
             return null;
         }
-        set_transient('wpfq_remote_version', $m[1], 6 * HOUR_IN_SECONDS);
+        set_transient('wpfq_remote_version', $m[1], 15 * MINUTE_IN_SECONDS);
         return $m[1];
     }
 
