@@ -16,3 +16,11 @@
 
 ## 0.1.3
 - One-click portal connection card at top of queue page: enables connector, generates key, copyable WPFQ1 connection code
+
+## 0.2.0 — ruthless review fixes
+- Contract schema_version 2: last_scan timestamp (was array breaking portal sync), queue includes detail, capabilities
+- Reconciliation: findings not seen in a scan auto-resolve
+- External HEAD 404 confirmed with GET; unlisted statuses = unverified, never ok
+- www/apex host normalization; relative URLs resolved against source post
+- Fixes match relative-path variants; Elementor detected via _elementor_data; KSES guard for embed/script content
+- Environment reports builder + theme
