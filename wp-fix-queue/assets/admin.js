@@ -32,10 +32,15 @@
 
   btn.addEventListener('click', function () {
     btn.disabled = true;
-    status.textContent = 'Starting scan…';
-    post('wpfq_scan_start').then(batch).catch(function () {
-      status.textContent = 'Could not start scan.';
-      btn.disabled = false;
-    });
+    if (btn.dataset.resume === '1') {
+      status.textContent = 'Resuming scan…';
+      batch();
+    } else {
+      status.textContent = 'Starting scan…';
+      post('wpfq_scan_start').then(batch).catch(function () {
+        status.textContent = 'Could not start scan.';
+        btn.disabled = false;
+      });
+    }
   });
 })();
