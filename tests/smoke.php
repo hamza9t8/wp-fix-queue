@@ -56,3 +56,16 @@ $key = WPFQ_Connector::rotate_key();
 ok('site key generated + hashed', strpos($key, 'wpfq_') === 0 && get_option('wpfq_site_key_hash') === hash('sha256', $key));
 
 echo $GLOBALS['fail'] ? "SMOKE FAILED\n" : "SMOKE ALL PASS\n";
+
+// v0.1.2 audit regressions
+$g = '<!-- wp:image {"alt":"siding cost calculator"} --><p>Try a siding cost calculator today.</p>';
+$out = WPFQ_Fixes::wrap_first_mention($g, 'siding cost calculator', 'https://example.com/x/');
+ok('wrap skips Gutenberg comment', strpos($out, '<!-- wp:image {"alt":"siding cost calculator"} -->') !== false && substr_count($out, '<a href=') === 1);
+$img = '<img alt="siding cost calculator" src="x.jpg"><p>siding cost calculator</p>';
+$out = WPFQ_Fixes::wrap_first_mention($img, 'siding cost calculator', 'https://example.com/x/');
+ok('wrap skips img attribute', strpos($out, '<img alt="siding cost calculator"') !== false && substr_count($out, '<a href=') === 1);
+$amp = '<p><a href="https://example.com/?a=1&amp;b=2">x</a></p>';
+ok('unlink handles &amp;', WPFQ_Fixes::remove_link($amp, 'https://example.com/?a=1&b=2') === '<p>x</p>');
+ok('csv_safe prefixes formula', WPFQ_Admin::csv_safe('=cmd') === "'=cmd");
+ok('ssrf scheme blocked', WPFQ_Scanner::check_url('ftp://127.0.0.1/')['class'] === 'unverified');
+echo "AUDIT REGRESSIONS DONE\n";
