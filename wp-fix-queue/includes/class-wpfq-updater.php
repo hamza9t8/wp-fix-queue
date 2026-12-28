@@ -94,8 +94,33 @@ class WPFQ_Updater
             'download_link' => self::ZIPBALL,
             'sections'      => array(
                 'description' => 'Fix queue for WordPress sites, controlled from one portal. Updates come from the public GitHub repo; the previous version is backed up automatically before every update and can be restored from Fix Queue settings.',
+                'changelog'   => self::changelog_html(),
             ),
         );
+    }
+
+    /** Release notes from the repo CHANGELOG, shown in View version details. */
+    public static function changelog_html()
+    {
+        $cached = get_transient('wpfq_changelog');
+        if ($cached) {
+            return $cached;
+        }
+        $res = wp_remote_get('https://raw.githubusercontent.com/hamza9t8/wp-fix-queue/main/CHANGELOG.md', array('timeout' => 10));
+        if (is_wp_error($res) || wp_remote_retrieve_response_code($res) !== 200) {
+            return '<p>See github.com/hamza9t8/wp-fix-queue for release notes.</p>';
+        }
+        $html = '';
+        foreach (explode("\n", wp_remote_retrieve_body($res)) as $line) {
+            $line = trim($line);
+            if (strpos($line, '## ') === 0) {
+                $html .= '<h4>' . esc_html(substr($line, 3)) . '</h4>';
+            } elseif (strpos($line, '- ') === 0) {
+                $html .= '<p>' . esc_html(substr($line, 2)) . '</p>';
+            }
+        }
+        set_transient('wpfq_changelog', $html, HOUR_IN_SECONDS);
+        return $html;
     }
 
     /** Repo zipball contains wp-fix-queue/ inside a wrapper folder; unwrap it. */
