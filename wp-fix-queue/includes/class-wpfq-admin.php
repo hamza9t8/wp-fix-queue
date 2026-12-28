@@ -17,6 +17,7 @@ class WPFQ_Admin
         add_action('admin_post_wpfq_rollback', array(__CLASS__, 'handle_rollback'));
         add_action('admin_post_wpfq_settings', array(__CLASS__, 'handle_settings'));
         add_action('admin_post_wpfq_rotate_key', array(__CLASS__, 'handle_rotate_key'));
+        add_action('admin_post_wpfq_connect_portal', array(__CLASS__, 'handle_connect_portal'));
         add_action('admin_post_wpfq_export_csv', array(__CLASS__, 'handle_export'));
     }
 
@@ -124,6 +125,26 @@ class WPFQ_Admin
         exit;
     }
 
+    /** One-click portal connection: enable connector + fresh key + copyable code. */
+    public static function handle_connect_portal()
+    {
+        if (!current_user_can(self::CAP) || !check_admin_referer('wpfq_connect_portal')) {
+            wp_die('Not allowed.');
+        }
+        $settings = WPFQ_DB::settings();
+        $settings['connector_enabled'] = 1;
+        update_option('wpfq_settings', $settings, false);
+        $key = WPFQ_Connector::rotate_key();
+        $code = 'WPFQ1.' . base64_encode(wp_json_encode(array(
+            'name' => get_bloginfo('name'),
+            'url'  => home_url(),
+            'key'  => $key,
+        )));
+        set_transient('wpfq_connect_code_' . get_current_user_id(), $code, 600);
+        wp_safe_redirect(add_query_arg(array('page' => 'wp-fix-queue'), admin_url('admin.php')));
+        exit;
+    }
+
     public static function handle_export()
     {
         if (!current_user_can(self::CAP) || !check_admin_referer('wpfq_export')) {
@@ -187,6 +208,32 @@ class WPFQ_Admin
         <div class="wrap wpfq">
             <h1>WP Fix Queue</h1>
             <?php self::notice(); ?>
+            <?php
+            $wpfq_settings = WPFQ_DB::settings();
+            $wpfq_connected = !empty($wpfq_settings['connector_enabled']) && get_option('wpfq_site_key_hash');
+            $wpfq_code = get_transient('wpfq_connect_code_' . get_current_user_id());
+            if ($wpfq_code) {
+                delete_transient('wpfq_connect_code_' . get_current_user_id());
+            }
+            ?>
+            <div class="wpfq-connect">
+                <div>
+                    <strong><?php echo $wpfq_connected ? 'Portal connector: ON' : 'Connect this site to your portal'; ?></strong>
+                    <span><?php echo $wpfq_connected ? 'Generate a fresh connection code anytime to re-link. Old keys stop working.' : 'One click enables the connector and gives you a code to paste into the portal. No manual key copying.'; ?></span>
+                </div>
+                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                    <?php wp_nonce_field('wpfq_connect_portal'); ?>
+                    <input type="hidden" name="action" value="wpfq_connect_portal">
+                    <button class="button button-primary"><?php echo $wpfq_connected ? 'Generate new connection code' : 'Connect to portal'; ?></button>
+                </form>
+                <?php if ($wpfq_code) : ?>
+                    <div class="wpfq-code-row">
+                        <input type="text" readonly id="wpfq-connect-code" value="<?php echo esc_attr($wpfq_code); ?>" onclick="this.select()">
+                        <button type="button" class="button" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('wpfq-connect-code').value);this.textContent='Copied'">Copy code</button>
+                        <span>Paste this one code into the portal's Add site box. Shown once.</span>
+                    </div>
+                <?php endif; ?>
+            </div>
             <div class="wpfq-cards">
                 <?php foreach ($labels as $type => $label) : ?>
                     <a class="wpfq-card" href="<?php echo esc_url(add_query_arg(array('page' => 'wp-fix-queue', 'status' => 'open', 'type' => $type), admin_url('admin.php'))); ?>">
