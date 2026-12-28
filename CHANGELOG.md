@@ -33,3 +33,6 @@
 - Site manager: portal sees installed version + available plugin/theme/core updates
 - Update plugins/themes/core from portal; every upgrade runs inside maintenance mode, always lifted after (even on failure)
 - Maintenance mode on/off command
+
+## 0.3.1
+- Fix self-update package unwrap for bulk Updates screen (hook_extra plugins array)
