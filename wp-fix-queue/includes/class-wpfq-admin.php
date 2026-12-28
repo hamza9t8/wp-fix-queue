@@ -383,6 +383,27 @@ class WPFQ_Admin
             <?php submit_button('Save settings'); ?>
         </form>
 
+        <h2>Plugin updates</h2>
+        <p>Installed version <strong><?php echo esc_html(WPFQ_VERSION); ?></strong>. Updates are checked against the public GitHub repo and appear in Dashboard &rarr; Updates like any other plugin — one click, no zip uploads. Before every update the current version is backed up automatically.</p>
+        <?php $wpfq_backups = WPFQ_Updater::backups(); ?>
+        <?php if ($wpfq_backups) : ?>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <?php wp_nonce_field('wpfq_rollback_plugin'); ?>
+                <input type="hidden" name="action" value="wpfq_rollback_plugin">
+                <label>Roll back to previous version:
+                    <select name="backup">
+                        <?php foreach ($wpfq_backups as $b) : ?>
+                            <option value="<?php echo esc_attr($b); ?>"><?php echo esc_html($b); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <?php submit_button('Roll back plugin', 'secondary', '', false); ?>
+                <span class="description">Restores only the plugin files. Queue, settings, redirects and site key stay exactly as they are.</span>
+            </form>
+        <?php else : ?>
+            <p class="description">No backup yet — one is created automatically before the first update.</p>
+        <?php endif; ?>
+
         <h2>Site key</h2>
         <?php if ($new_key) : ?>
             <div class="notice notice-success inline"><p>New site key (shown once, copy it now): <code><?php echo esc_html($new_key); ?></code></p></div>
