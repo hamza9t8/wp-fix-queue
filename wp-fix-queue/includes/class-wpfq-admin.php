@@ -153,7 +153,7 @@ class WPFQ_Admin
         }
         $remote = WPFQ_Updater::remote_version(true);
         delete_site_transient('update_plugins');
-        wp_safe_redirect(add_query_arg(array('page' => 'wpfq-settings', 'wpfq_msg' => rawurlencode('Checked GitHub just now. Latest: ' . ($remote ?: 'unknown') . ', installed: ' . WPFQ_VERSION . '.')), admin_url('admin.php')));
+        wp_safe_redirect(add_query_arg(array('page' => 'wpfq-settings', 'wpfq_notice' => rawurlencode('Checked GitHub just now. Latest: ' . ($remote ?: 'unknown') . ', installed: ' . WPFQ_VERSION . '.')), admin_url('admin.php')));
         exit;
     }
 
