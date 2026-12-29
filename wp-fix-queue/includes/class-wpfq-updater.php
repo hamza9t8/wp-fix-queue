@@ -44,7 +44,7 @@ class WPFQ_Updater
         if ($cached) {
             return $cached;
         }
-        $res = wp_remote_get(self::RAW_HEADER, array('timeout' => 10));
+        $res = wp_remote_get(self::RAW_HEADER . '?t=' . time(), array('timeout' => 10, 'headers' => array('Cache-Control' => 'no-cache')));
         if (is_wp_error($res) || wp_remote_retrieve_response_code($res) !== 200) {
             return null;
         }
@@ -110,7 +110,7 @@ class WPFQ_Updater
         if ($cached) {
             return $cached;
         }
-        $res = wp_remote_get('https://raw.githubusercontent.com/hamza9t8/wp-fix-queue/main/CHANGELOG.md', array('timeout' => 10));
+        $res = wp_remote_get('https://raw.githubusercontent.com/hamza9t8/wp-fix-queue/main/CHANGELOG.md?t=' . time(), array('timeout' => 10));
         if (is_wp_error($res) || wp_remote_retrieve_response_code($res) !== 200) {
             return '<p>See github.com/hamza9t8/wp-fix-queue for release notes.</p>';
         }
