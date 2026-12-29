@@ -4,7 +4,7 @@ Tags: broken links, internal links, orphan pages, seo, maintenance
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.6
+Stable tag: 0.3.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,7 +27,10 @@ Upload the plugin, activate, then Fix Queue → Scan site now.
 
 # Changelog
 
-## 0.3.6
+## 0.3.7
+- Settings notices actually render (check-updates and rollback messages)
+
+## 0.3.7
 - Update notice faster: 15-minute version cache, "Check for updates now" button in settings, portal check_updates command forces fresh GitHub check
 
 ## 0.3.5
