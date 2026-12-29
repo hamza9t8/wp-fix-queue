@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.8
+- Update check cache-busts GitHub raw CDN so new versions appear immediately
+
 ## 0.3.7
 - Settings notices actually render (check-updates and rollback messages)
 
